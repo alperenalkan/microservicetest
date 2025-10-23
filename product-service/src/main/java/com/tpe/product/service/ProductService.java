@@ -23,7 +23,10 @@ public class ProductService {
     }
     
     public Product createProduct(ProductRequest request) {
+        log.info("Creating new product: {}", request.getName());
+        
         if (request.getSku() != null && productRepository.findBySku(request.getSku()).isPresent()) {
+            log.warn("Product creation failed - SKU already exists: {}", request.getSku());
             throw new MicroserviceException("Product with SKU " + request.getSku() + " already exists");
         }
         
@@ -42,7 +45,10 @@ public class ProductService {
             product.setActive(request.getActive());
         }
         
-        return productRepository.save(product);
+        Product savedProduct = productRepository.save(product);
+        log.info("Product created successfully - Product ID: {}, Name: {}", savedProduct.getId(), savedProduct.getName());
+        
+        return savedProduct;
     }
     
     public Product updateProduct(String id, ProductRequest request) {
@@ -66,8 +72,12 @@ public class ProductService {
     }
     
     public Product getProduct(String id) {
+        log.debug("Retrieving product with ID: {}", id);
         return productRepository.findById(id)
-                .orElseThrow(() -> new MicroserviceException("Product not found"));
+                .orElseThrow(() -> {
+                    log.warn("Product not found with ID: {}", id);
+                    return new MicroserviceException("Product not found");
+                });
     }
     
     public List<Product> getAllProducts() {
@@ -94,12 +104,22 @@ public class ProductService {
     }
     
     public Product updateStock(String id, Integer newStock) {
-        Product product = productRepository.findById(id)
-                .orElseThrow(() -> new MicroserviceException("Product not found"));
+        log.info("Updating stock for product ID: {} to {}", id, newStock);
         
+        Product product = productRepository.findById(id)
+                .orElseThrow(() -> {
+                    log.warn("Product not found for stock update - Product ID: {}", id);
+                    return new MicroserviceException("Product not found");
+                });
+        
+        Integer oldStock = product.getStock();
         product.setStock(newStock);
         product.setUpdatedAt(java.time.LocalDateTime.now());
         
-        return productRepository.save(product);
+        Product updatedProduct = productRepository.save(product);
+        log.info("Stock updated successfully - Product ID: {}, Old Stock: {}, New Stock: {}", 
+                id, oldStock, newStock);
+        
+        return updatedProduct;
     }
 }

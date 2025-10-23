@@ -35,3 +35,27 @@ feign:
       default:
         connectTimeout: 5000
         readTimeout: 5000
+
+# Logging Configuration
+logging:
+  level:
+    root: INFO
+    com.tpe.order: DEBUG
+    com.tpe.order.service.ProductServiceClient: DEBUG
+    feign: DEBUG
+    org.hibernate.SQL: DEBUG
+  pattern:
+    console: "%d{yyyy-MM-dd HH:mm:ss.SSS} [%thread] %-5level [order-service] %logger{36} - %msg%n"
+    file: "%d{yyyy-MM-dd HH:mm:ss.SSS} [%thread] %-5level [order-service] %logger{36} - %msg%n"
+  file:
+    name: logs/order-service.log
+
+# Actuator for monitoring
+management:
+  endpoints:
+    web:
+      exposure:
+        include: health,info,metrics,loggers
+  endpoint:
+    health:
+      show-details: always

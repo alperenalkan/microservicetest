@@ -28,6 +28,8 @@ public class OrderService {
     
     @Transactional
     public Order createOrder(OrderRequest request) {
+        log.info("Creating new order for user: {}", request.getUserId());
+        
         Order order = new Order();
         order.setUserId(request.getUserId());
         order.setShippingAddress(request.getShippingAddress());
@@ -37,8 +39,12 @@ public class OrderService {
         BigDecimal totalAmount = BigDecimal.ZERO;
         
         for (OrderRequest.OrderItemRequest itemRequest : request.getOrderItems()) {
+            log.debug("Processing order item - Product ID: {}, Quantity: {}", 
+                     itemRequest.getProductId(), itemRequest.getQuantity());
+            
             // Get product details from product service
             ProductDto product = productServiceClient.getProduct(itemRequest.getProductId());
+            log.debug("Retrieved product details: {} - Price: {}", product.getName(), product.getPrice());
             
             OrderItem orderItem = new OrderItem(
                     itemRequest.getProductId(),
@@ -53,13 +59,18 @@ public class OrderService {
         }
         
         order.setTotalAmount(totalAmount);
+        log.info("Order created successfully - Order ID: {}, Total Amount: {}", order.getId(), totalAmount);
         
         return orderRepository.save(order);
     }
     
     public Order getOrder(Long id) {
+        log.debug("Retrieving order with ID: {}", id);
         return orderRepository.findById(id)
-                .orElseThrow(() -> new MicroserviceException("Order not found"));
+                .orElseThrow(() -> {
+                    log.warn("Order not found with ID: {}", id);
+                    return new MicroserviceException("Order not found");
+                });
     }
     
     public List<Order> getOrdersByUserId(Long userId) {
@@ -76,10 +87,20 @@ public class OrderService {
     
     @Transactional
     public Order updateOrderStatus(Long id, Order.OrderStatus status) {
-        Order order = orderRepository.findById(id)
-                .orElseThrow(() -> new MicroserviceException("Order not found"));
+        log.info("Updating order status - Order ID: {}, New Status: {}", id, status);
         
+        Order order = orderRepository.findById(id)
+                .orElseThrow(() -> {
+                    log.warn("Order not found for status update - Order ID: {}", id);
+                    return new MicroserviceException("Order not found");
+                });
+        
+        Order.OrderStatus oldStatus = order.getStatus();
         order.setStatus(status);
+        
+        log.info("Order status updated - Order ID: {}, Old Status: {}, New Status: {}", 
+                id, oldStatus, status);
+        
         return orderRepository.save(order);
     }
     

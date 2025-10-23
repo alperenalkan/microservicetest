@@ -27,3 +27,26 @@ eureka:
 jwt:
   secret: mySecretKey
   expiration: 86400000
+
+# Logging Configuration
+logging:
+  level:
+    root: INFO
+    com.tpe.auth: DEBUG
+    org.springframework.security: DEBUG
+    org.hibernate.SQL: DEBUG
+  pattern:
+    console: "%d{yyyy-MM-dd HH:mm:ss.SSS} [%thread] %-5level [auth-service] %logger{36} - %msg%n"
+    file: "%d{yyyy-MM-dd HH:mm:ss.SSS} [%thread] %-5level [auth-service] %logger{36} - %msg%n"
+  file:
+    name: logs/auth-service.log
+
+# Actuator for monitoring
+management:
+  endpoints:
+    web:
+      exposure:
+        include: health,info,metrics,loggers
+  endpoint:
+    health:
+      show-details: always
